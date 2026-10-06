@@ -1,4 +1,5 @@
 from app.routers.github import parse_github_url
+import httpx
 
 
 def get_auth_token(client):
@@ -120,3 +121,195 @@ def test_parse_github_url_rejects_non_github_domain():
     )
 
     assert result is None
+
+
+class MockResponse:
+    def __init__(self, status_code, data):
+        self.status_code = status_code
+        self._data = data
+
+    def json(self):
+        return self._data
+
+
+class MockClient:
+    def __init__(self, response):
+        self.response = response
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc_value, traceback):
+        pass
+
+    async def get(self, *args, **kwargs):
+        return self.response
+
+
+def test_github_validation_success(client, monkeypatch):
+    token = get_auth_token(client)
+
+    project_response = create_project(
+        client,
+        token,
+        "https://github.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+
+    project_id = project_response.json()["id"]
+
+    mock_response = MockResponse(
+        200,
+        {
+            "full_name": "LAKSHAYA-WEB/intelligent-bug-prediction",
+            "description": "Intelligent bug prediction project",
+            "default_branch": "main",
+            "language": "Python",
+            "stargazers_count": 5,
+            "forks_count": 2,
+            "private": False,
+            "html_url": "https://github.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+        }
+    )
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: MockClient(mock_response)
+    )
+
+    response = client.post(
+        f"/api/github/validate/{project_id}",
+        headers={
+            "Authorization": f"Bearer {token}"
+        }
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["valid"] is True
+    assert data["repository"]["full_name"] == (
+        "LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+    assert data["repository"]["language"] == "Python"
+
+
+def test_github_validation_repository_not_found(client, monkeypatch):
+    token = get_auth_token(client)
+
+    project_response = create_project(
+        client,
+        token,
+        "https://github.com/unknown/nonexistent-repository"
+    )
+
+    project_id = project_response.json()["id"]
+
+    mock_response = MockResponse(
+        404,
+        {"message": "Not Found"}
+    )
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: MockClient(mock_response)
+    )
+
+    response = client.post(
+        f"/api/github/validate/{project_id}",
+        headers={
+            "Authorization": f"Bearer {token}"
+        }
+    )
+
+    assert response.status_code == 400
+    assert "Repository not found" in response.json()["detail"]
+
+
+def test_github_validation_api_failure(client, monkeypatch):
+    token = get_auth_token(client)
+
+    project_response = create_project(
+        client,
+        token,
+        "https://github.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+
+    project_id = project_response.json()["id"]
+
+    mock_response = MockResponse(
+        500,
+        {"message": "Internal Server Error"}
+    )
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: MockClient(mock_response)
+    )
+
+    response = client.post(
+        f"/api/github/validate/{project_id}",
+        headers={
+            "Authorization": f"Bearer {token}"
+        }
+    )
+
+    assert response.status_code == 502
+
+
+def test_repository_details_success(client, monkeypatch):
+    token = get_auth_token(client)
+
+    project_response = create_project(
+        client,
+        token,
+        "https://github.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+
+    project_id = project_response.json()["id"]
+
+    mock_response = MockResponse(
+        200,
+        {
+            "full_name": "LAKSHAYA-WEB/intelligent-bug-prediction",
+            "description": "Intelligent bug prediction project",
+            "default_branch": "main",
+            "language": "Python",
+            "stargazers_count": 5,
+            "forks_count": 2,
+            "private": False,
+            "html_url": "https://github.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+        }
+    )
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: MockClient(mock_response)
+    )
+
+    response = client.get(
+        f"/api/github/details/{project_id}",
+        headers={
+            "Authorization": f"Bearer {token}"
+        }
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["full_name"] == (
+        "LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+    assert data["default_branch"] == "main"
+    assert data["language"] == "Python"
+
+
+def test_github_validation_requires_authentication(client):
+    response = client.post("/api/github/validate/1")
+
+    assert response.status_code == 403
