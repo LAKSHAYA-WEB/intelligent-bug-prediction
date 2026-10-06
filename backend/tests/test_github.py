@@ -1,5 +1,3 @@
-# Planned for a future sprint.
-# Do not implement in Sprint 1.
 from app.routers.github import parse_github_url
 
 
@@ -84,3 +82,41 @@ def test_github_validation_rejects_invalid_url(client):
 
     assert response.status_code == 400
     assert "valid GitHub repository URLs" in response.json()["detail"]
+
+
+def test_parse_github_url_with_www():
+    result = parse_github_url(
+        "https://www.github.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+
+    assert result == (
+        "LAKSHAYA-WEB",
+        "intelligent-bug-prediction"
+    )
+
+
+def test_parse_github_url_with_trailing_slash():
+    result = parse_github_url(
+        "https://github.com/LAKSHAYA-WEB/intelligent-bug-prediction/"
+    )
+
+    assert result == (
+        "LAKSHAYA-WEB",
+        "intelligent-bug-prediction"
+    )
+
+
+def test_parse_github_url_rejects_invalid_path():
+    result = parse_github_url(
+        "https://github.com/LAKSHAYA-WEB"
+    )
+
+    assert result is None
+
+
+def test_parse_github_url_rejects_non_github_domain():
+    result = parse_github_url(
+        "https://gitlab.com/LAKSHAYA-WEB/intelligent-bug-prediction"
+    )
+
+    assert result is None
