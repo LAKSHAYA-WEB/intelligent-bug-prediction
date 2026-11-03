@@ -55,3 +55,15 @@ def test_delete_project(client, auth_headers):
     assert del_res.status_code == 204
     get_res = client.get(f"/api/projects/{pid}", headers=auth_headers)
     assert get_res.status_code == 404
+def test_get_nonexistent_project_returns_404(client, auth_headers):
+    res = client.get("/api/projects/999999", headers=auth_headers)
+    assert res.status_code == 404
+
+
+def test_update_nonexistent_project_returns_404(client, auth_headers):
+    res = client.put(
+        "/api/projects/999999",
+        headers=auth_headers,
+        json={"name": "Changed Name"},
+    )
+    assert res.status_code == 404
