@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { projectsAPI } from '../../services/api';
@@ -31,6 +32,7 @@ export default function ProjectsPage() {
   const handleDelete = async (id, e) => {
     e.preventDefault();
     e.stopPropagation();
+
     if (!window.confirm('Are you sure you want to delete this project and all associated analysis data?')) {
       return;
     }
@@ -52,27 +54,92 @@ export default function ProjectsPage() {
   if (loading) return <LoadingSpinner message="Loading your projects..." />;
 
   return (
-    <div>
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div style={{ paddingBottom: 30 }}>
+
+      {/* Header */}
+      <div className="page-header" style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 15,
+        marginBottom: 28
+      }}>
         <div>
-          <h1 className="page-title">📁 Project Management</h1>
-          <p className="page-subtitle">Configure software repositories, commit analysis, and prediction pipelines</p>
+          <p style={{
+            color: 'var(--accent-blue)',
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: 1.5,
+            marginBottom: 8
+          }}>
+            PREDICTIVEBUG / WORKSPACE
+          </p>
+          <h1 className="page-title">Project Management</h1>
+          <p className="page-subtitle">
+            Manage repositories, analyze commits and monitor software defects.
+          </p>
         </div>
+
         <Link to="/projects/create" className="btn btn-primary">
           + New Project
         </Link>
       </div>
 
-      {/* Search and Filters */}
-      <div style={{ marginBottom: 20 }}>
+      {/* Project Summary */}
+      <div className="grid-3" style={{ gap: 16, marginBottom: 25 }}>
+        <div className="card" style={{ padding: 20 }}>
+          <div style={{ fontSize: 25, marginBottom: 8 }}>📁</div>
+          <p className="page-subtitle">Total Projects</p>
+          <h2 style={{ fontSize: 27, marginTop: 5 }}>{projects.length}</h2>
+        </div>
+
+        <div className="card" style={{ padding: 20 }}>
+          <div style={{ fontSize: 25, marginBottom: 8 }}>✅</div>
+          <p className="page-subtitle">Analyzed Projects</p>
+          <h2 style={{ fontSize: 27, marginTop: 5 }}>
+            {projects.filter(p => p.status === 'analyzed').length}
+          </h2>
+        </div>
+
+        <div className="card" style={{ padding: 20 }}>
+          <div style={{ fontSize: 25, marginBottom: 8 }}>⚠️</div>
+          <p className="page-subtitle">Pending / Other</p>
+          <h2 style={{ fontSize: 27, marginTop: 5 }}>
+            {projects.filter(p => p.status !== 'analyzed').length}
+          </h2>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="card" style={{ marginBottom: 25, padding: 20 }}>
+        <h3 style={{ fontSize: 16, marginBottom: 12 }}>
+          Find Your Projects
+        </h3>
+
         <input
           type="text"
           className="form-input"
-          placeholder="🔍 Search projects by name or description..."
-          style={{ maxWidth: 400 }}
+          placeholder="🔍 Search by project name or description..."
+          style={{ width: '100%', maxWidth: 550 }}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
+
+        <p className="page-subtitle" style={{ marginTop: 10 }}>
+          Showing {filtered.length} of {projects.length} projects
+        </p>
+      </div>
+
+      {/* Project List */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 18
+      }}>
+        <h2 style={{ fontSize: 19 }}>Your Projects</h2>
+        <span className="page-subtitle">{filtered.length} results</span>
       </div>
 
       {projects.length === 0 ? (
@@ -87,34 +154,84 @@ export default function ProjectsPage() {
           }
         />
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-          No projects found matching "{searchTerm}".
+        <div className="card" style={{
+          textAlign: 'center',
+          padding: 45
+        }}>
+          <div style={{ fontSize: 35, marginBottom: 12 }}>🔎</div>
+          <h3>No Projects Found</h3>
+          <p className="page-subtitle" style={{ margin: '10px 0 18px' }}>
+            No projects match "{searchTerm}".
+          </p>
+          <button
+            className="btn btn-secondary"
+            onClick={() => setSearchTerm('')}
+          >
+            Clear Search
+          </button>
         </div>
       ) : (
-        <div className="grid-3">
+        <div className="grid-3" style={{ gap: 20 }}>
           {filtered.map((p) => (
             <div
               key={p.id}
               className="card"
-              style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
+              style={{
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                padding: 22,
+                borderRadius: 14,
+                border: '1px solid var(--border-color)',
+                transition: 'transform 0.2s ease'
+              }}
               onClick={() => navigate(`/projects/${p.id}`)}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                <div style={{ fontSize: 32 }}>📦</div>
-                <Badge variant={p.status === 'analyzed' ? 'success' : p.status === 'error' ? 'error' : 'info'}>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 18
+              }}>
+                <div style={{
+                  fontSize: 28,
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  display: 'grid',
+                  placeItems: 'center',
+                  background: 'rgba(59,130,246,0.12)'
+                }}>
+                  📦
+                </div>
+
+                <Badge variant={
+                  p.status === 'analyzed'
+                    ? 'success'
+                    : p.status === 'error'
+                    ? 'error'
+                    : 'info'
+                }>
                   {p.status}
                 </Badge>
               </div>
 
-              <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
+              <h3 style={{
+                fontSize: 17,
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                marginBottom: 8
+              }}>
                 {p.name}
               </h3>
+
               <p style={{
                 fontSize: 13,
                 color: 'var(--text-muted)',
-                marginBottom: 16,
+                marginBottom: 20,
                 flex: 1,
-                minHeight: 38,
+                minHeight: 40,
+                lineHeight: 1.6,
                 overflow: 'hidden',
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
@@ -123,20 +240,32 @@ export default function ProjectsPage() {
                 {p.description || 'No description provided.'}
               </p>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTop: '1px solid var(--border-color)' }}>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {new Date(p.created_at).toLocaleDateString()}
+              <div style={{
+                borderTop: '1px solid var(--border-color)',
+                paddingTop: 15,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8
+              }}>
+                <span style={{
+                  fontSize: 11,
+                  color: 'var(--text-muted)'
+                }}>
+                  📅 {new Date(p.created_at).toLocaleDateString()}
                 </span>
+
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
-                    className="btn btn-sm btn-secondary"
+                    className="btn btn-sm btn-primary"
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/projects/${p.id}`);
                     }}
                   >
-                    Open
+                    Open →
                   </button>
+
                   <button
                     className="btn btn-sm btn-danger"
                     title="Delete project"
@@ -150,6 +279,16 @@ export default function ProjectsPage() {
           ))}
         </div>
       )}
+
+      <p style={{
+        textAlign: 'center',
+        fontSize: 12,
+        color: 'var(--text-muted)',
+        marginTop: 30
+      }}>
+        PredictiveBug • Project Management
+      </p>
+
     </div>
   );
 }
