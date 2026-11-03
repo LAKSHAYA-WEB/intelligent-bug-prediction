@@ -67,3 +67,20 @@ def test_update_nonexistent_project_returns_404(client, auth_headers):
         json={"name": "Changed Name"},
     )
     assert res.status_code == 404
+def test_user_cannot_view_another_users_project(
+    client, auth_headers, second_auth_headers
+):
+    project_res = client.post(
+        "/api/projects",
+        headers=auth_headers,
+        json={"name": "Private Project"},
+    )
+    project_id = project_res.json()["id"]
+
+    res = client.get(
+        f"/api/projects/{project_id}",
+        headers=second_auth_headers,
+    )
+
+    assert res.status_code == 404
+    assert res.json()["detail"] == "Project not found."
