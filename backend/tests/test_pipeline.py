@@ -128,3 +128,12 @@ Memory leak in parser,Regex memory consumption grows indefinitely,defect,closed,
     assert pdf_res.status_code == 200
     assert "application/pdf" in pdf_res.headers["content-type"]
     assert pdf_res.content.startswith(b"%PDF")
+def test_generate_predictions_for_nonexistent_project_returns_404(client, auth_headers):
+    res = client.post(
+        "/api/predictions/999999",
+        headers=auth_headers,
+        json={}
+    )
+
+    assert res.status_code == 404
+    assert res.json()["detail"] == "Project not found."
